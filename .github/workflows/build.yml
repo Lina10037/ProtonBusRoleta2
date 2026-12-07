@@ -33,10 +33,13 @@ jobs:
       - name: Compilar APK debug
         run: gradle assembleDebug --stacktrace
 
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Rotavia.apk
+
       - name: Enviar APK para download
         uses: actions/upload-artifact@v4
         with:
           name: Rotavia-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/Rotavia.apk
           if-no-files-found: error
           
