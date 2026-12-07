@@ -13,33 +13,11 @@ jobs:
       - name: Baixar o repositorio
         uses: actions/checkout@v4
 
-      - name: Construir Simulador Realista de Viacao 24h
+      - name: Construir Simulador Viacao 24h
         run: |
           unzip -q ProtonBusRoleta-main.zip
           unzip -q ProtonBusRoleta-main/ProtonBusRoleta.zip
 
-          # Aplica logo automaticamente se voce subir logo.png no futuro
-          if [ -f "logo.png" ]; then
-            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi
-            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi
-            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xhdpi
-            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-hdpi
-            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-mdpi
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-hdpi/ic_launcher.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-mdpi/ic_launcher.png
-            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
-            sed -i 's|android:icon="[^"]*"|android:icon="@mipmap/ic_launcher"|g' ProtonBusRoleta/app/src/main/AndroidManifest.xml
-            sed -i 's|android:roundIcon="[^"]*"|android:roundIcon="@mipmap/ic_launcher_round"|g' ProtonBusRoleta/app/src/main/AndroidManifest.xml
-          fi
-
-          # 1. ViagemStorage.kt - Relogio 24h, CCO com Escala Preservada, Folgas, RH Completo, Mecanicos, Fiscais por Ponto
           cat << 'EOF' > ProtonBusRoleta/app/src/main/java/com/example/protonbusroleta/ViagemStorage.kt
           package com.example.protonbusroleta
 
@@ -51,98 +29,24 @@ jobs:
           import java.util.Date
           import java.util.Locale
 
-          data class UsuarioConta(
-              val email: String,
-              val nome: String,
-              val senha: String
-          )
-
-          data class ViagemRegistro(
-              val id: Long,
-              val dataHora: String,
-              val linha: String,
-              val sentido: String,
-              val inteiras: Int,
-              val meias: Int,
-              val passes: Int,
-              val totalArrecadado: Double,
-              val statusFiscal: String,
-              val motorista: String = "Você (Diretor)",
-              val onibus: String = "Frota Própria"
-          )
-
-          data class OnibusFrota(
-              val id: String,
-              val modelo: String,
-              val categoria: String,
-              val capacidade: Int,
-              var estado: Int,
-              var combustivel: Int,
-              val consumoPorHora: Double,
-              val valorCompra: Double
-          )
-
-          data class LicencaLinha(
-              val id: String,
-              val nome: String,
-              val regiao: String,
-              val tarifaBase: Double,
-              val tempoMinutos: Int,
-              var qtdVeiculos: Int,
-              var intervaloMinutos: Int,
-              var qtdFiscais: Int,
-              var localFiscalizacao: String, // "INICIO_FIM", "SO_INICIO", "INICIO_MEIO_FIM"
-              var motoristaTitularId: String,
-              val preco: Double,
-              var comprada: Boolean
-          )
-
-          data class FuncionarioEmpresa(
-              val id: String,
-              val nome: String,
-              val cargo: String, // "MOTORISTA", "FISCAL", "MECANICO"
-              val perfil: String,
-              val taxaContratacao: Double,
-              val comissaoPercent: Int,
-              var diaFolgaSemana: Int, // Calendar.SUNDAY (1) .. Calendar.SATURDAY (7)
-              var estadoSaude: String, // "Bem e Disposto", "Cansado", "Indisposto / Dor de Cabeça"
-              var satisfacaoEmpresa: Int, // 0 a 100
-              var viagensFeitas: Int = 0
-          )
-
-          data class MovimentoExtrato(
-              val dataHora: String,
-              val descricao: String,
-              val valor: Double,
-              val tipo: String
-          )
-
-          data class OcorrenciaEmpresa(
-              val id: Long,
-              val dataHora: String,
-              val tipo: String, // "RECLAMACAO", "ESCALA", "MANUTENCAO", "INFO"
-              val mensagem: String,
-              var resolvida: Boolean
-          )
+          data class UsuarioConta(val email: String, val nome: String, val senha: String)
+          data class ViagemRegistro(val id: Long, val dataHora: String, val linha: String, val sentido: String, val inteiras: Int, val meias: Int, val passes: Int, val totalArrecadado: Double, val statusFiscal: String, val motorista: String = "Você", val onibus: String = "Frota")
+          data class OnibusFrota(val id: String, val modelo: String, val categoria: String, val capacidade: Int, var estado: Int, var combustivel: Int, val consumoPorHora: Double, val valorCompra: Double)
+          data class LicencaLinha(val id: String, val nome: String, val regiao: String, val tarifaBase: Double, val tempoMinutos: Int, var qtdVeiculos: Int, var intervaloMinutos: Int, var qtdFiscais: Int, var localFiscalizacao: String, var motoristaTitularId: String, val preco: Double, var comprada: Boolean)
+          data class FuncionarioEmpresa(val id: String, val nome: String, val cargo: String, val perfil: String, val taxaContratacao: Double, val comissaoPercent: Int, var diaFolgaSemana: Int, var estadoSaude: String, var satisfacaoEmpresa: Int, var viagensFeitas: Int = 0)
+          data class MovimentoExtrato(val dataHora: String, val descricao: String, val valor: Double, val tipo: String)
+          data class OcorrenciaEmpresa(val id: Long, val dataHora: String, val tipo: String, val mensagem: String, var resolvida: Boolean)
 
           object ViagemStorage {
               private const val PREFS_NAME = "proton_bus_tycoon_v3"
               private const val KEY_CONTAS = "usuarios_cadastrados"
               private const val KEY_USER_LOGADO = "usuario_logado_email"
               private const val KEY_SLOT_ATIVO = "empresa_slot_ativo"
-
               private var usuarioAtual: String = ""
               private var slotAtual: Int = 1
 
-              private fun key(base: String): String {
-                  val safeUser = usuarioAtual.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "_")
-                  return "u_${safeUser}_s${slotAtual}_$base"
-              }
-
-              private fun keyUser(base: String): String {
-                  val safeUser = usuarioAtual.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "_")
-                  return "u_${safeUser}_$base"
-              }
+              private fun key(base: String): String = "u_${usuarioAtual.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "_")}_s${slotAtual}_$base"
+              private fun keyUser(base: String): String = "u_${usuarioAtual.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "_")}_$base"
 
               fun restaurarSessao(context: Context): Boolean {
                   val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -153,264 +57,370 @@ jobs:
                   return true
               }
 
-              // --- CONTAS (SEM CONFIRMACAO DE EMAIL, BLOQUEIA DUPLICADO) ---
               fun cadastrarConta(context: Context, nome: String, email: String, senha: String): String {
-                  val emailLimpo = email.trim().lowercase(Locale.US)
-                  if (nome.isBlank() || emailLimpo.isBlank() || senha.length < 4) {
-                      return "Preencha nome, e-mail válido e senha (mínimo 4 dígitos)."
-                  }
-                  if (!emailLimpo.contains("@") || !emailLimpo.contains(".")) {
-                      return "Informe um e-mail válido."
-                  }
+                  val e = email.trim().lowercase(Locale.US)
+                  if (nome.isBlank() || !e.contains("@") || !e.contains(".") || senha.length < 4) return "Preencha nome, e-mail válido e senha (mín. 4 dígitos)."
                   val contas = listarContas(context).toMutableList()
-                  if (contas.any { it.email.equals(emailLimpo, ignoreCase = true) }) {
-                      return "Este e-mail já está em uso! Não é permitido criar outra conta com o mesmo e-mail."
-                  }
-                  contas.add(UsuarioConta(emailLimpo, nome.trim(), senha))
+                  if (contas.any { it.email.equals(e, true) }) return "Este e-mail já está em uso!"
+                  contas.add(UsuarioConta(e, nome.trim(), senha))
                   salvarContas(context, contas)
-                  usuarioAtual = emailLimpo
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .putString(KEY_USER_LOGADO, emailLimpo)
-                      .apply()
+                  usuarioAtual = e
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_USER_LOGADO, e).apply()
                   return "OK"
               }
 
               fun fazerLogin(context: Context, email: String, senha: String): String {
-                  val emailLimpo = email.trim().lowercase(Locale.US)
-                  val conta = listarContas(context).find { it.email.equals(emailLimpo, ignoreCase = true) }
-                      ?: return "E-mail não cadastrado. Crie uma conta abaixo."
+                  val e = email.trim().lowercase(Locale.US)
+                  val conta = listarContas(context).find { it.email.equals(e, true) } ?: return "Conta não encontrada."
                   if (conta.senha != senha) return "Senha incorreta."
                   usuarioAtual = conta.email
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .putString(KEY_USER_LOGADO, conta.email)
-                      .apply()
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_USER_LOGADO, conta.email).apply()
                   return "OK"
               }
 
-              fun sairConta(context: Context) {
-                  usuarioAtual = ""
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .remove(KEY_USER_LOGADO)
-                      .apply()
-              }
-
-              fun getUsuarioLogado(context: Context): UsuarioConta? {
-                  restaurarSessao(context)
-                  return listarContas(context).find { it.email == usuarioAtual }
-              }
+              fun sairConta(context: Context) { usuarioAtual = ""; context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().remove(KEY_USER_LOGADO).apply() }
+              fun getUsuarioLogado(context: Context): UsuarioConta? { restaurarSessao(context); return listarContas(context).find { it.email == usuarioAtual } }
 
               private fun listarContas(context: Context): List<UsuarioConta> {
-                  val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                      .getString(KEY_CONTAS, "[]") ?: "[]"
-                  val arr = JSONArray(raw)
-                  val out = mutableListOf<UsuarioConta>()
-                  for (i in 0 until arr.length()) {
-                      val o = arr.getJSONObject(i)
-                      out.add(UsuarioConta(o.optString("email"), o.optString("nome"), o.optString("senha")))
-                  }
-                  return out
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_CONTAS, "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); UsuarioConta(o.optString("email"), o.optString("nome"), o.optString("senha")) }
               }
 
               private fun salvarContas(context: Context, lista: List<UsuarioConta>) {
                   val arr = JSONArray()
-                  for (c in lista) {
-                      val o = JSONObject()
-                      o.put("email", c.email)
-                      o.put("nome", c.nome)
-                      o.put("senha", c.senha)
-                      arr.put(o)
-                  }
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .putString(KEY_CONTAS, arr.toString())
-                      .apply()
+                  lista.forEach { c -> arr.put(JSONObject().put("email", c.email).put("nome", c.nome).put("senha", c.senha)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_CONTAS, arr.toString()).apply()
               }
 
-              // --- SLOTS DE EMPRESA (ATE 2 EMPRESAS POR CONTA) ---
               fun empresaExisteNoSlot(context: Context, slot: Int): Boolean {
-                  restaurarSessao(context)
-                  val ant = slotAtual
-                  slotAtual = slot
-                  val ok = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                      .getBoolean(key("inicializada"), false)
-                  slotAtual = ant
-                  return ok
+                  restaurarSessao(context); val ant = slotAtual; slotAtual = slot
+                  val ok = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(key("inicializada"), false)
+                  slotAtual = ant; return ok
               }
 
               fun getResumoSlot(context: Context, slot: Int): String {
-                  restaurarSessao(context)
-                  val ant = slotAtual
-                  slotAtual = slot
-                  val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                  val res = if (!prefs.getBoolean(key("inicializada"), false)) {
-                      "Slot $slot: [Vazio - Clique em Iniciar Novo Jogo]"
-                  } else {
-                      val nome = prefs.getString(key("empresa_nome"), "Empresa $slot")
-                      val saldo = prefs.getFloat(key("empresa_saldo"), 0f)
-                      val frota = listarFrota(context).size
-                      "Slot $slot: $nome • Caixa: R$ ${String.format(Locale.US, "%,.2f", saldo)} • $frota carro(s)"
-                  }
-                  slotAtual = ant
-                  return res
+                  restaurarSessao(context); val ant = slotAtual; slotAtual = slot
+                  val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                  val res = if (!p.getBoolean(key("inicializada"), false)) "Slot $slot: [Vazio - Iniciar Novo Jogo]"
+                  else "Slot $slot: ${p.getString(key("empresa_nome"), "Empresa")} • Caixa: R$ ${String.format(Locale.US, "\%,.2f", p.getFloat(key("empresa_saldo"), 0f))} • ${listarFrota(context).size} carro(s)"
+                  slotAtual = ant; return res
               }
 
-              fun selecionarSlotEmpresa(context: Context, slot: Int) {
-                  restaurarSessao(context)
-                  slotAtual = slot
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .putInt(keyUser(KEY_SLOT_ATIVO), slot)
-                      .apply()
-              }
+              fun selecionarSlotEmpresa(context: Context, slot: Int) { restaurarSessao(context); slotAtual = slot; context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(keyUser(KEY_SLOT_ATIVO), slot).apply() }
 
               fun criarNovaEmpresaNoSlot(context: Context, slot: Int, nomeEmpresa: String, cidadeGaragem: String) {
-                  restaurarSessao(context)
-                  slotAtual = slot
-                  val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                  val nomeFinal = nomeEmpresa.ifBlank { "Viação Metropolitana" }
-                  val garagemFinal = cidadeGaragem.ifBlank { "Garagem Matriz" }
-
-                  prefs.edit()
-                      .putInt(keyUser(KEY_SLOT_ATIVO), slot)
-                      .putBoolean(key("inicializada"), true)
-                      .putString(key("empresa_nome"), nomeFinal)
-                      .putString(key("garagem_nome"), garagemFinal)
-                      .putInt(key("garagem_vagas"), 4)
-                      .putInt(key("hora_inicio_op"), 4)   // 04:00 da manha
-                      .putInt(key("hora_fim_op"), 23)     // 23:00 da noite
-                      .putFloat(key("empresa_saldo"), 250000.0f)
-                      .putBoolean(key("cco_ativo"), false)
-                      .putString(key("linha_atual"), "101 - Terminal x Centro")
-                      .putFloat(key("tarifa_inteira"), 5.00f)
-                      .putFloat(key("tarifa_meia"), 2.50f)
-                      .putString(key("lista_viagens"), "[]")
-                      .putString(key("lista_equipe"), "[]")
-                      .putString(key("lista_extrato"), "[]")
-                      .putString(key("lista_ocorrencias"), "[]")
-                      .apply()
-
-                  val frotaInicial = listOf(
-                      OnibusFrota(
-                          id = "0101",
-                          modelo = "Urbano Convencional 12m (Motor Dianteiro)",
-                          categoria = "Urbano Padrão",
-                          capacidade = 42,
-                          estado = 92,
-                          combustivel = 95,
-                          consumoPorHora = 14.0,
-                          valorCompra = 65000.0
-                      )
-                  )
-                  salvarFrota(context, frotaInicial)
-                  prefs.edit().putString(key("onibus_ativo_id"), "0101").apply()
-
-                  val linhasIniciais = listOf(
-                      LicencaLinha("LIN-01", "101 - Terminal x Centro", "Urbano Local", 5.00, 35, 1, 20, 1, "INICIO_FIM", "", 0.0, true),
-                      LicencaLinha("LIN-02", "204 - Bairro Norte x Shopping", "Corredor", 5.50, 50, 2, 15, 2, "INICIO_MEIO_FIM", "", 22000.0, false),
-                      LicencaLinha("LIN-03", "450 - Expresso Metropolitano", "Intermunicipal", 7.80, 75, 2, 25, 1, "SO_INICIO", "", 48000.0, false)
-                  )
-                  salvarLinhas(context, linhasIniciais)
-
-                  registrarExtrato(context, "Capital inicial: $nomeFinal", 250000.0, "ENTRADA")
-                  registrarOcorrencia(context, "INFO", "Empresa fundada! Horário de operação: 04:00 às 23:00. Contrate motoristas para o CCO poder escalar.", true)
+                  restaurarSessao(context); slotAtual = slot
+                  val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                  val nome = nomeEmpresa.ifBlank { "Viação Metropolitana" }
+                  p.edit().putInt(keyUser(KEY_SLOT_ATIVO), slot).putBoolean(key("inicializada"), true).putString(key("empresa_nome"), nome)
+                      .putString(key("garagem_nome"), cidadeGaragem.ifBlank { "Garagem Matriz" }).putInt(key("garagem_vagas"), 4)
+                      .putInt(key("hora_inicio_op"), 4).putInt(key("hora_fim_op"), 23).putFloat(key("empresa_saldo"), 250000f)
+                      .putBoolean(key("cco_ativo"), false).putString(key("linha_atual"), "101 - Terminal x Centro").putFloat(key("tarifa_inteira"), 5f).putFloat(key("tarifa_meia"), 2.5f)
+                      .putString(key("lista_viagens"), "[]").putString(key("lista_equipe"), "[]").putString(key("lista_extrato"), "[]").putString(key("lista_ocorrencias"), "[]").apply()
+                  salvarFrota(context, listOf(OnibusFrota("0101", "Urbano Convencional 12m", "Urbano", 42, 92, 95, 14.0, 65000.0)))
+                  p.edit().putString(key("onibus_ativo_id"), "0101").apply()
+                  salvarLinhas(context, listOf(
+                      LicencaLinha("LIN-01", "101 - Terminal x Centro", "Urbano", 5.0, 35, 1, 20, 1, "INICIO_FIM", "", 0.0, true),
+                      LicencaLinha("LIN-02", "204 - Bairro x Shopping", "Corredor", 5.5, 50, 2, 15, 2, "INICIO_MEIO_FIM", "", 22000.0, false),
+                      LicencaLinha("LIN-03", "450 - Expresso Metropolitano", "Intermunicipal", 7.8, 75, 2, 25, 1, "SO_INICIO", "", 48000.0, false)
+                  ))
+                  registrarExtrato(context, "Capital inicial: $nome", 250000.0, "ENTRADA")
+                  registrarOcorrencia(context, "INFO", "Empresa fundada! Operação 04h às 23h. Contrate motoristas para o CCO poder escalar.", true)
               }
 
               fun inicializarSeNecessario(context: Context) {
                   restaurarSessao(context)
-                  val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                  if (!prefs.getBoolean(key("inicializada"), false)) {
-                      criarNovaEmpresaNoSlot(context, slotAtual, "Viação Metropolitana", "Garagem Matriz")
-                  }
+                  if (!context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(key("inicializada"), false)) criarNovaEmpresaNoSlot(context, slotAtual, "Viação Metropolitana", "Garagem Matriz")
               }
 
-              // --- HORARIO REAL 24H DA EMPRESA ---
-              fun getHoraInicioOperacao(context: Context): Int {
-                  inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("hora_inicio_op"), 4)
-              }
-
-              fun getHoraFimOperacao(context: Context): Int {
-                  inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("hora_fim_op"), 23)
-              }
-
-              fun salvarHorarioOperacao(context: Context, inicio: Int, fim: Int) {
-                  inicializarSeNecessario(context)
-                  val iniOk = inicio.coerceIn(0, 23)
-                  val fimOk = fim.coerceIn(1, 24)
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                      .putInt(key("hora_inicio_op"), iniOk)
-                      .putInt(key("hora_fim_op"), fimOk)
-                      .apply()
-                  registrarOcorrencia(context, "INFO", "Horário de operação atualizado: saída às ${String.format(Locale.US, "%02d:00", iniOk)} e recolhimento às ${String.format(Locale.US, "%02d:00", fimOk)}.", true)
-              }
-
+              fun getHoraInicioOperacao(context: Context): Int { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("hora_inicio_op"), 4) }
+              fun getHoraFimOperacao(context: Context): Int { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("hora_fim_op"), 23) }
+              fun salvarHorarioOperacao(context: Context, ini: Int, fim: Int) { inicializarSeNecessario(context); context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(key("hora_inicio_op"), ini.coerceIn(0, 23)).putInt(key("hora_fim_op"), fim.coerceIn(1, 24)).apply() }
               fun isDentroHorarioOperacao(context: Context): Boolean {
-                  val horaAtual = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                  val ini = getHoraInicioOperacao(context)
-                  val fim = getHoraFimOperacao(context)
-                  return if (fim == 24) {
-                      horaAtual >= ini
-                  } else if (ini <= fim) {
-                      horaAtual in ini until fim
-                  } else {
-                      horaAtual >= ini || horaAtual < fim
-                  }
+                  val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); val ini = getHoraInicioOperacao(context); val fim = getHoraFimOperacao(context)
+                  return if (fim == 24) h >= ini else if (ini <= fim) h in ini until fim else h >= ini || h < fim
               }
+              fun getHorarioRealTexto(): String = SimpleDateFormat("HH:mm (EEEE)", Locale("pt", "BR")).format(Date())
+              fun nomeDiaSemana(d: Int): String = listOf("", "Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado").getOrElse(d) { "Domingo" }
 
-              fun getHorarioRealTexto(): String {
-                  return SimpleDateFormat("HH:mm (EEEE)", Locale("pt", "BR")).format(Date())
-              }
-
-              fun nomeDiaSemana(dia: Int): String {
-                  return when (dia) {
-                      Calendar.SUNDAY -> "Domingo"
-                      Calendar.MONDAY -> "Segunda"
-                      Calendar.TUESDAY -> "Terça"
-                      Calendar.WEDNESDAY -> "Quarta"
-                      Calendar.THURSDAY -> "Quinta"
-                      Calendar.FRIDAY -> "Sexta"
-                      Calendar.SATURDAY -> "Sábado"
-                      else -> "Domingo"
-                  }
-              }
-
-              // --- EMPRESA & GARAGEM ---
-              fun getNomeEmpresa(context: Context): String {
-                  inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("empresa_nome"), "Viação") ?: "Viação"
-              }
-
-              fun getGaragemEmpresa(context: Context): String {
-                  inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("garagem_nome"), "Garagem") ?: "Garagem"
-              }
-
-              fun getVagasGaragem(context: Context): Int {
-                  inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("garagem_vagas"), 4)
-              }
-
+              fun getNomeEmpresa(context: Context): String { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("empresa_nome"), "Viação") ?: "Viação" }
+              fun getVagasGaragem(context: Context): Int { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(key("garagem_vagas"), 4) }
               fun expandirGaragem(context: Context): Boolean {
-                  val custo = 45000.0
+                  if (getSaldo(context) < 45000.0) return false
+                  val v = getVagasGaragem(context) + 4
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(key("garagem_vagas"), v).apply()
+                  alterarSaldo(context, -45000.0, "Expansão Garagem ($v vagas)"); return true
+              }
+              fun getSaldo(context: Context): Double { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat(key("empresa_saldo"), 250000f).toDouble() }
+              fun alterarSaldo(context: Context, delta: Double, desc: String) {
+                  inicializarSeNecessario(context)
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putFloat(key("empresa_saldo"), (getSaldo(context) + delta).toFloat()).apply()
+                  registrarExtrato(context, desc, delta, if (delta >= 0) "ENTRADA" else "SAIDA")
+              }
+
+              fun isCCOAtivo(context: Context): Boolean { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(key("cco_ativo"), false) }
+              fun setCCOAtivo(context: Context, ativo: Boolean) {
+                  inicializarSeNecessario(context)
+                  if (ativo && listarEquipe(context).none { it.cargo == "MOTORISTA" }) {
+                      registrarOcorrencia(context, "RECLAMACAO", "CCO BLOQUEADO: Sem motoristas contratados, o CCO não cria escala!", false); return
+                  }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(key("cco_ativo"), ativo).apply()
+                  registrarOcorrencia(context, "INFO", if (ativo) "CCO ATIVADO: Mantendo escalas fixas, cobrindo folgas e resolvendo reclamações." else "CCO DESATIVADO: Modo manual ativo.", true)
+              }
+
+              fun processarOperacaoProgramada(context: Context, forcar: Boolean = false): String {
+                  inicializarSeNecessario(context)
+                  val cco = isCCOAtivo(context); val eq = listarEquipe(context).toMutableList()
+                  val mots = eq.filter { it.cargo == "MOTORISTA" }; val fiscs = eq.filter { it.cargo == "FISCAL" }; val mecs = eq.filter { it.cargo == "MECANICO" }
+                  val frota = listarFrota(context); val linhas = listarLinhas(context).filter { it.comprada }
+                  if (mots.isEmpty()) return "Sem motoristas contratados! O CCO não cria escala."
+                  if (!isDentroHorarioOperacao(context) && !forcar) return "Fora do horário de operação (${getHoraInicioOperacao(context)}h às ${getHoraFimOperacao(context)}h)."
+
+                  val hoje = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+                  val disp = mots.filter { it.diaFolgaSemana != hoje && it.estadoSaude != "Atestado Médico" }.toMutableList()
+                  val titulares = linhas.map { it.motoristaTitularId }.toSet()
+                  val reservas = disp.filter { it.id !in titulares }.toMutableList()
+                  var lucro = 0.0; var viagens = 0
+
+                  for ((idx, l) in linhas.withIndex()) {
+                      val tit = mots.find { it.id == l.motoristaTitularId }
+                      val motEsc: FuncionarioEmpresa? = when {
+                          tit != null && (tit.diaFolgaSemana == hoje || tit.estadoSaude == "Atestado Médico") -> reservas.firstOrNull()?.also { reservas.remove(it) }
+                          tit != null -> tit
+                          else -> disp.firstOrNull()?.also { disp.remove(it) }
+                      }
+                      if (motEsc == null) {
+                          registrarOcorrencia(context, "RECLAMACAO", "LINHA SEM MOTORISTA: ${l.nome} parada! Titular de folga (${nomeDiaSemana(hoje)}) sem reserva.", cco)
+                          continue
+                      }
+                      val carros = l.qtdVeiculos.coerceAtMost(frota.size).coerceAtLeast(1)
+                      for (c in 0 until carros) {
+                          val bus = frota[(idx + c) % frota.size]
+                          if (bus.combustivel < 15 || bus.estado < 20) {
+                              registrarOcorrencia(context, "MANUTENCAO", "Carro ${bus.id} sem diesel (${bus.combustivel}%) ou avariado (${bus.estado}\%) na${l.nome}.", cco && mecs.isNotEmpty())
+                              continue
+                          }
+                          val horas = l.tempoMinutos / 60.0
+                          val gasto = (horas * bus.consumoPorHora).toInt().coerceAtLeast(3)
+                          val desg = (horas * (if (mecs.isNotEmpty()) 2.2 else 3.8)).toInt().coerceAtLeast(1)
+                          val iPass = (12..(bus.capacidade + 6)).random(); val mPass = (2..7).random(); val pPass = (1..5).random()
+                          val bruto = (iPass * l.tarifaBase) + (mPass * (l.tarifaBase / 2.0))
+                          val liq = (bruto * (1.0 - motEsc.comissaoPercent / 100.0)).coerceAtLeast(0.0)
+                          lucro += liq; viagens++; motEsc.viagensFeitas++
+                          if ((1..100).random() <= 25) motEsc.estadoSaude = "Cansado"
+                          val locTxt = when (l.localFiscalizacao) { "SO_INICIO" -> "Só Início"; "INICIO_MEIO_FIM" -> "Início/Meio/Fim"; else -> "Início/Fim" }
+                          val fNomes = fiscs.take(l.qtdFiscais).joinToString { it.nome }.ifBlank { "Sem fiscal" }
+                          salvarViagem(context, l.nome, "ESCALA (${l.intervaloMinutos}m)", iPass, mPass, pPass, liq, "Fiscais ($fNomes):$locTxt", motEsc.nome)
+                          aplicarDesgasteOnibus(context, bus.id, desg, gasto)
+                      }
+                      if ((1..100).random() <= 35) registrarOcorrencia(context, "RECLAMACAO", "SAC (${l.nome}): Reclamação de intervalo (${l.intervaloMinutos} min).", cco)
+                  }
+                  salvarEquipe(context, eq)
+                  return if (viagens > 0) "Operação: $viagens viagem(ns)! Lucro: R$ ${String.format(Locale.US, "%.2f", lucro)}" else "Nenhuma viagem saiu (verifique folgas/diesel)."
+              }
+                            fun registrarOcorrencia(context: Context, tipo: String, msg: String, res: Boolean) {
+                  val l = listarOcorrencias(context).toMutableList()
+                  l.add(0, OcorrenciaEmpresa(System.currentTimeMillis() + (1..999).random(), dataAtual(), tipo, msg, res))
+                  persistirOcorrencias(context, l)
+              }
+              fun resolverOcorrenciaManual(context: Context, id: Long) { val l = listarOcorrencias(context).toMutableList(); l.find { it.id == id }?.resolvida = true; persistirOcorrencias(context, l) }
+              fun listarOcorrencias(context: Context): List<OcorrenciaEmpresa> {
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_ocorrencias"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); OcorrenciaEmpresa(o.optLong("id"), o.optString("dataHora"), o.optString("tipo"), o.optString("mensagem"), o.optBoolean("resolvida")) }
+              }
+              private fun persistirOcorrencias(context: Context, l: List<OcorrenciaEmpresa>) {
+                  val arr = JSONArray()
+                  l.take(40).forEach { arr.put(JSONObject().put("id", it.id).put("dataHora", it.dataHora).put("tipo", it.tipo).put("mensagem", it.mensagem).put("resolvida", it.resolvida)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_ocorrencias"), arr.toString()).apply()
+              }
+
+              fun salvarViagem(context: Context, linha: String, sentido: String, inteiras: Int, meias: Int, passes: Int, total: Double, statusFiscal: String, motorista: String = "Você (Pop-up)") {
+                  inicializarSeNecessario(context)
+                  val lista = listarViagens(context).toMutableList()
+                  val bus = getOnibusAtivo(context)
+                  val lf = linha.ifBlank { getLinhaAtual(context) }
+                  val nova = ViagemRegistro(System.currentTimeMillis(), dataAtual(), lf, sentido, inteiras, meias, passes, total, statusFiscal, motorista, bus?.id ?: "Frota")
+                  lista.add(0, nova)
+                  val arr = JSONArray()
+                  lista.take(50).forEach { v -> arr.put(JSONObject().put("id", v.id).put("dataHora", v.dataHora).put("linha", v.linha).put("sentido", v.sentido).put("inteiras", v.inteiras).put("meias", v.meias).put("passes", v.passes).put("totalArrecadado", v.totalArrecadado).put("statusFiscal", v.statusFiscal).put("motorista", v.motorista).put("onibus", v.onibus)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_viagens"), arr.toString()).apply()
+                  if (total > 0.0) alterarSaldo(context, total, "Receita (${nova.linha}) [${nova.motorista}]")
+                  if (bus != null && motorista.contains("Você")) {
+                      val min = listarLinhas(context).find { it.nome == lf }?.tempoMinutos ?: 40
+                      val gasto = ((min / 60.0) * bus.consumoPorHora).toInt().coerceAtLeast(3)
+                      aplicarDesgasteOnibus(context, bus.id, 2, gasto)
+                      registrarOcorrencia(context, "INFO", "Rota Pop-up concluída ($lf - $min min). Diesel -$gasto%. Escala CCO mantida!", true)
+                  }
+              }
+
+              fun listarViagens(context: Context): List<ViagemRegistro> {
+                  inicializarSeNecessario(context)
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_viagens"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); ViagemRegistro(o.optLong("id"), o.optString("dataHora"), o.optString("linha"), o.optString("sentido"), o.optInt("inteiras"), o.optInt("meias"), o.optInt("passes"), o.optDouble("totalArrecadado"), o.optString("statusFiscal"), o.optString("motorista", "Você"), o.optString("onibus", "Frota")) }
+              }
+
+              fun getTotalArrecadadoGeral(context: Context): Double = listarViagens(context).sumOf { it.totalArrecadado }
+              fun getTotalPassageirosGeral(context: Context): Int = listarViagens(context).sumOf { it.inteiras + it.meias + it.passes }
+              fun salvarConfigTarifa(context: Context, linha: String, inteira: Double, meia: Double) { inicializarSeNecessario(context); context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("linha_atual"), linha).putFloat(key("tarifa_inteira"), inteira.toFloat()).putFloat(key("tarifa_meia"), meia.toFloat()).apply() }
+              fun getLinhaAtual(context: Context): String { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("linha_atual"), "101 - Terminal x Centro") ?: "101 - Terminal x Centro" }
+              fun getTarifaInteira(context: Context): Double { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat(key("tarifa_inteira"), 5f).toDouble() }
+              fun getTarifaMeia(context: Context): Double { inicializarSeNecessario(context); return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat(key("tarifa_meia"), 2.5f).toDouble() }
+
+              fun listarFrota(context: Context): List<OnibusFrota> {
+                  inicializarSeNecessario(context)
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_frota"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); OnibusFrota(o.optString("id"), o.optString("modelo"), o.optString("categoria"), o.optInt("capacidade"), o.optInt("estado"), o.optInt("combustivel"), o.optDouble("consumoPorHora", 15.0), o.optDouble("valorCompra")) }
+              }
+              fun salvarFrota(context: Context, l: List<OnibusFrota>) {
+                  val arr = JSONArray()
+                  l.forEach { b -> arr.put(JSONObject().put("id", b.id).put("modelo", b.modelo).put("categoria", b.categoria).put("capacidade", b.capacidade).put("estado", b.estado).put("combustivel", b.combustivel).put("consumoPorHora", b.consumoPorHora).put("valorCompra", b.valorCompra)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_frota"), arr.toString()).apply()
+              }
+              fun comprarOuCriarOnibus(context: Context, pref: String, mod: String, cat: String, cap: Int, cons: Double, preco: Double): String {
+                  val f = listarFrota(context).toMutableList()
+                  if (f.size >= getVagasGaragem(context)) return "Garagem lotada! Expanda as vagas primeiro."
+                  if (getSaldo(context) < preco) return "Saldo insuficiente!"
+                  val id = pref.ifBlank { String.format(Locale.US, "%04d", 101 + f.size) }
+                  f.add(OnibusFrota(id, mod, cat, cap, 100, 100, cons, preco)); salvarFrota(context, f)
+                  if (preco > 0) alterarSaldo(context, -preco, "Veículo: Carro $id ($mod)")
+                  return "OK"
+              }
+              fun abastecerOnibus(context: Context, id: String): Boolean {
+                  if (getSaldo(context) < 380.0) return false
+                  val f = listarFrota(context).toMutableList(); val b = f.find { it.id == id } ?: return false
+                  b.combustivel = 100; salvarFrota(context, f); alterarSaldo(context, -380.0, "Diesel: Carro $id"); return true
+              }
+              fun manterOnibus(context: Context, id: String): Boolean {
+                  val custo = if (listarEquipe(context).any { it.cargo == "MECANICO" }) 850.0 else 1500.0
                   if (getSaldo(context) < custo) return false
-                  val novas = getVagasGaragem(context) + 4
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(key("garagem_vagas"), novas).apply()
-                  alterarSaldo(context, -custo, "Expansão de Garagem (+4 vagas -> $novas vagas)")
-                  return true
+                  val f = listarFrota(context).toMutableList(); val b = f.find { it.id == id } ?: return false
+                  b.estado = 100; salvarFrota(context, f); alterarSaldo(context, -custo, "Oficina: Carro $id"); return true
+              }
+              fun aplicarDesgasteOnibus(context: Context, id: String, d: Int, g: Int) {
+                  val f = listarFrota(context).toMutableList(); val b = f.find { it.id == id } ?: return
+                  b.estado = (b.estado - d).coerceAtLeast(5); b.combustivel = (b.combustivel - g).coerceAtLeast(0); salvarFrota(context, f)
+              }
+              fun setOnibusAtivo(context: Context, id: String) { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("onibus_ativo_id"), id).apply() }
+              fun getOnibusAtivo(context: Context): OnibusFrota? { val f = listarFrota(context); val id = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("onibus_ativo_id"), null); return f.find { it.id == id } ?: f.firstOrNull() }
+
+              fun listarLinhas(context: Context): List<LicencaLinha> {
+                  inicializarSeNecessario(context)
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_linhas"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); LicencaLinha(o.optString("id"), o.optString("nome"), o.optString("regiao"), o.optDouble("tarifaBase"), o.optInt("tempoMinutos", 45), o.optInt("qtdVeiculos", 1), o.optInt("intervaloMinutos", 20), o.optInt("qtdFiscais", 1), o.optString("localFiscalizacao", "INICIO_FIM"), o.optString("motoristaTitularId", ""), o.optDouble("preco"), o.optBoolean("comprada")) }
+              }
+              fun salvarLinhas(context: Context, l: List<LicencaLinha>) {
+                  val arr = JSONArray()
+                  l.forEach { x -> arr.put(JSONObject().put("id", x.id).put("nome", x.nome).put("regiao", x.regiao).put("tarifaBase", x.tarifaBase).put("tempoMinutos", x.tempoMinutos).put("qtdVeiculos", x.qtdVeiculos).put("intervaloMinutos", x.intervaloMinutos).put("qtdFiscais", x.qtdFiscais).put("localFiscalizacao", x.localFiscalizacao).put("motoristaTitularId", x.motoristaTitularId).put("preco", x.preco).put("comprada", x.comprada)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_linhas"), arr.toString()).apply()
+              }
+              fun atualizarParametrosLinha(context: Context, id: String, carros: Int, interv: Int, fisc: Int, local: String, motId: String) {
+                  val l = listarLinhas(context).toMutableList(); val x = l.find { it.id == id } ?: return
+                  x.qtdVeiculos = carros.coerceAtLeast(1); x.intervaloMinutos = interv.coerceAtLeast(5); x.qtdFiscais = fisc.coerceAtLeast(0); x.localFiscalizacao = local; x.motoristaTitularId = motId
+                  salvarLinhas(context, l)
+              }
+              fun adicionarNovaLinha(context: Context, nome: String, tarifa: Double, tempo: Int, carros: Int, interv: Int, fisc: Int, local: String): Boolean {
+                  if (getSaldo(context) < 15000.0) return false
+                  val l = listarLinhas(context).toMutableList()
+                  l.add(0, LicencaLinha("LIN-${System.currentTimeMillis() % 10000}", nome, "Própria", tarifa, tempo.coerceAtLeast(10), carros.coerceAtLeast(1), interv.coerceAtLeast(5), fisc.coerceAtLeast(0), local, "", 15000.0, true))
+                  salvarLinhas(context, l); alterarSaldo(context, -15000.0, "Nova Linha: $nome ($tempo min)"); return true
+              }
+              fun comprarLicencaLinha(context: Context, id: String): Boolean {
+                  val l = listarLinhas(context).toMutableList(); val x = l.find { it.id == id } ?: return false
+                  if (x.comprada || getSaldo(context) < x.preco) return false
+                  x.comprada = true; salvarLinhas(context, l); alterarSaldo(context, -x.preco, "Outorga: ${x.nome}"); return true
               }
 
-              fun getSaldo(context: Context): Double {
+              fun listarEquipe(context: Context): List<FuncionarioEmpresa> {
                   inicializarSeNecessario(context)
-                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getFloat(key("empresa_saldo"), 250000.0f).toDouble()
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_equipe"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); FuncionarioEmpresa(o.optString("id"), o.optString("nome"), o.optString("cargo"), o.optString("perfil"), o.optDouble("taxaContratacao"), o.optInt("comissaoPercent"), o.optInt("diaFolgaSemana", Calendar.SUNDAY), o.optString("estadoSaude", "Bem e Disposto"), o.optInt("satisfacaoEmpresa", 85), o.optInt("viagensFeitas")) }
+              }
+              fun salvarEquipe(context: Context, l: List<FuncionarioEmpresa>) {
+                  val arr = JSONArray()
+                  l.forEach { f -> arr.put(JSONObject().put("id", f.id).put("nome", f.nome).put("cargo", f.cargo).put("perfil", f.perfil).put("taxaContratacao", f.taxaContratacao).put("comissaoPercent", f.comissaoPercent).put("diaFolgaSemana", f.diaFolgaSemana).put("estadoSaude", f.estadoSaude).put("satisfacaoEmpresa", f.satisfacaoEmpresa).put("viagensFeitas", f.viagensFeitas)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_equipe"), arr.toString()).apply()
+              }
+              fun contratarFuncionario(context: Context, nome: String, cargo: String, perfil: String, taxa: Double, com: Int, folga: Int): Boolean {
+                  if (getSaldo(context) < taxa) return false
+                  val eq = listarEquipe(context).toMutableList()
+                  eq.add(FuncionarioEmpresa("FUNC-${System.currentTimeMillis() % 10000}", nome, cargo, perfil, taxa, com, folga, "Bem e Disposto", 90, 0))
+                  salvarEquipe(context, eq); alterarSaldo(context, -taxa, "Contratação ($cargo): $nome"); return true
+              }
+              fun demitirFuncionario(context: Context, id: String) {
+                  val eq = listarEquipe(context).toMutableList(); val f = eq.find { it.id == id } ?: return
+                  eq.remove(f); salvarEquipe(context, eq)
+                  val l = listarLinhas(context).toMutableList(); l.filter { it.motoristaTitularId == id }.forEach { it.motoristaTitularId = "" }; salvarLinhas(context, l)
+                  registrarOcorrencia(context, "INFO", "RH: ${f.nome} foi demitido.", true)
+              }
+              fun motivarEDescansarFuncionario(context: Context, id: String): Boolean {
+                  if (getSaldo(context) < 250.0) return false
+                  val eq = listarEquipe(context).toMutableList(); val f = eq.find { it.id == id } ?: return false
+                  f.estadoSaude = "Bem e Disposto"; f.satisfacaoEmpresa = (f.satisfacaoEmpresa + 20).coerceAtMost(100)
+                  salvarEquipe(context, eq); alterarSaldo(context, -250.0, "Bem-estar RH: ${f.nome}"); return true
               }
 
-              fun alterarSaldo(context: Context, delta: Double, descricao: String) {
-                  inicializarSeNecessario(context)
-                  val novo = getSaldo(context) + delta
-                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putFloat(key("empresa_saldo"), novo.toFloat()).apply()
-                  registrarExtrato(context, descricao, delta, if (delta >= 0) "ENTRADA" else "SAIDA")
+              fun registrarExtrato(context: Context, desc: String, valor: Double, tipo: String) {
+                  val l = listarExtrato(context).toMutableList(); l.add(0, MovimentoExtrato(dataAtual(), desc, valor, tipo))
+                  val arr = JSONArray()
+                  l.take(50).forEach { arr.put(JSONObject().put("dataHora", it.dataHora).put("descricao", it.descricao).put("valor", it.valor).put("tipo", it.tipo)) }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(key("lista_extrato"), arr.toString()).apply()
               }
+              fun listarExtrato(context: Context): List<MovimentoExtrato> {
+                  val arr = JSONArray(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(key("lista_extrato"), "[]") ?: "[]")
+                  return (0 until arr.length()).map { val o = arr.getJSONObject(it); MovimentoExtrato(o.optString("dataHora"), o.optString("descricao"), o.optDouble("valor"), o.optString("tipo")) }
+              }
+              private fun dataAtual(): String = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
+          }
+          EOF
 
-              // --- CCO AUTOMATICO VS MANUAL (RESPEITA ESCALAS, FOLGAS, SUBSTITUTOS E HORARIO 24H) ---
-              fun isCCOAtivo(context: Context): Boolean {
-                  inicializarSeNecessario(context)
-        
+          python3 - << 'PYEOF'
+          with open("ProtonBusRoleta/app/src/main/java/com/example/protonbusroleta/OverlayService.kt", "r", encoding="utf-8") as f:
+              code = f.read()
+          if "txtLinhaPopupSeletor" not in code:
+              hook = """
+                  val txtLinhaPopupSeletor = overlayView?.findViewById<android.widget.TextView>(resources.getIdentifier("txtLinha", "id", packageName)) ?: overlayView?.findViewById<android.widget.TextView>(resources.getIdentifier("tvLinha", "id", packageName))
+                  txtLinhaPopupSeletor?.setOnClickListener {
+                      val linhas = ViagemStorage.listarLinhas(this).filter { it.comprada }
+                      if (linhas.isNotEmpty()) {
+                          val atual = ViagemStorage.getLinhaAtual(this)
+                          val idx = linhas.indexOfFirst { it.nome == atual }
+                          val prox = linhas[(idx + 1) % linhas.size]
+                          ViagemStorage.salvarConfigTarifa(this, prox.nome, prox.tarifaBase, prox.tarifaBase / 2.0)
+                          txtLinhaPopupSeletor.text = prox.nome
+                          android.widget.Toast.makeText(this, "Linha Pop-up: ${prox.nome}", android.widget.Toast.LENGTH_SHORT).show()
+                      }
+                  }
+              """
+              code = code.replace("windowManager.addView(overlayView, params)", "windowManager.addView(overlayView, params)\n$hook")
+              with open("ProtonBusRoleta/app/src/main/java/com/example/protonbusroleta/OverlayService.kt", "w", encoding="utf-8") as f:
+                  f.write(code)
+          PYEOF
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar plataforma e build-tools
+        run: |
+          SDKMGR=$(find /usr/local/lib/android/sdk -name sdkmanager | head -n 1)
+          yes | $SDKMGR --licenses
+          $SDKMGR "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Instalar Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.5
+
+      - name: Compilar APK debug
+        working-directory: ProtonBusRoleta
+        run: gradle assembleDebug --stacktrace
+
+      - name: Enviar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProtonBusRoleta-APK
+          path: ProtonBusRoleta/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
