@@ -19,12 +19,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar plataforma e build-tools
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
       - name: Instalar Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
         with:
