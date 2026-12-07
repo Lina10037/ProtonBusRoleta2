@@ -18,6 +18,12 @@ jobs:
           unzip -oq ProtonBusRoleta.zip
           ls ProtonBusRoleta/app/src/main/java/com/example/protonbusroleta
 
+      - name: Trocar identificador e nome do app
+        run: |
+          sed -i 's/applicationId "com.example.protonbusroleta"/applicationId "com.example.protonbusroleta.gestao"/' ProtonBusRoleta/app/build.gradle
+          sed -i 's/android:label="Proton Bus Roleta"/android:label="Proton Bus Roleta 2"/' ProtonBusRoleta/app/src/main/AndroidManifest.xml
+          grep -n "applicationId" ProtonBusRoleta/app/build.gradle
+
       - name: Instalar Java 17
         uses: actions/setup-java@v4
         with:
