@@ -13,36 +13,401 @@ jobs:
       - name: Baixar o repositorio
         uses: actions/checkout@v4
 
-      - name: Extrair o projeto do zip
+      - name: Extrair e atualizar para Bus Company OMSI
         run: |
-          unzip -q ProtonBusRoleta.zip
-          ls ProtonBusRoleta
+          unzip -q ProtonBusRoleta-main.zip
+          unzip -q ProtonBusRoleta-main/ProtonBusRoleta.zip
 
-      - name: Instalar Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+          # Aplica logo automaticamente se voce subir logo.png no futuro
+          if [ -f "logo.png" ]; then
+            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi
+            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi
+            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-xhdpi
+            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-hdpi
+            mkdir -p ProtonBusRoleta/app/src/main/res/mipmap-mdpi
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp logo.png ProtonBusRoleta/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+            sed -i 's|android:icon="[^"]*"|android:icon="@mipmap/ic_launcher"|g' ProtonBusRoleta/app/src/main/AndroidManifest.xml
+            sed -i 's|android:roundIcon="[^"]*"|android:roundIcon="@mipmap/ic_launcher_round"|g' ProtonBusRoleta/app/src/main/AndroidManifest.xml
+          fi
 
-      - name: Instalar plataforma e build-tools
-        run: |
-          SDKMGR=$(find /usr/local/lib/android/sdk -name sdkmanager | head -n 1)
-          yes | $SDKMGR --licenses
-          $SDKMGR "platforms;android-34" "build-tools;34.0.0"
+          # 1. Atualiza ViagemStorage.kt (Caixa inicial R$ 250.000, Frota, Linhas, Equipe sem salario mensal, Extrato)
+          cat << 'EOF' > ProtonBusRoleta/app/src/main/java/com/example/protonbusroleta/ViagemStorage.kt
+          package com.example.protonbusroleta
 
-      - name: Instalar Gradle 8.5
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.5
+          import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
 
-      - name: Compilar APK debug
-        working-directory: ProtonBusRoleta
-        run: gradle assembleDebug --stacktrace
+          data class ViagemRegistro(
+              val id: Long,
+              val dataHora: String,
+              val linha: String,
+              val sentido: String,
+              val inteiras: Int,
+              val meias: Int,
+              val passes: Int,
+              val totalArrecadado: Double,
+              val statusFiscal: String,
+              val motorista: String = "Você (Proprietário)",
+              val onibus: String = "Frota Própria"
+          )
 
-      - name: Enviar APK para download
-        uses: actions/upload-artifact@v4
-        with:
-          name: ProtonBusRoleta-APK
-          path: ProtonBusRoleta/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          
+          data class OnibusFrota(
+              val id: String,
+              val modelo: String,
+              val categoria: String,
+              val capacidade: Int,
+              var estado: Int,
+              var combustivel: Int,
+              val valorCompra: Double
+          )
+
+          data class LicencaLinha(
+              val id: String,
+              val nome: String,
+              val regiao: String,
+              val tarifaBase: Double,
+              val demanda: String,
+              val preco: Double,
+              var comprada: Boolean
+          )
+
+          data class FuncionarioEmpresa(
+              val id: String,
+              val nome: String,
+              val cargo: String,
+              val perfil: String,
+              val taxaContratacao: Double,
+              val comissaoPercent: Int,
+              var viagensFeitas: Int = 0
+          )
+
+          data class MovimentoExtrato(
+              val dataHora: String,
+              val descricao: String,
+              val valor: Double,
+              val tipo: String
+          )
+
+          object ViagemStorage {
+              private const val PREFS_NAME = "proton_bus_company_prefs"
+              private const val KEY_EMPRESA_NOME = "empresa_nome"
+              private const val KEY_GARAGEM_NOME = "garagem_nome"
+              private const val KEY_SALDO = "empresa_saldo"
+              private const val KEY_INICIALIZADO = "empresa_inicializada"
+              private const val KEY_VIAGENS = "lista_viagens"
+              private const val KEY_FROTA = "lista_frota"
+              private const val KEY_LINHAS = "lista_linhas"
+              private const val KEY_EQUIPE = "lista_equipe"
+              private const val KEY_EXTRATO = "lista_extrato"
+              private const val KEY_ONIBUS_ATIVO = "onibus_ativo_id"
+              private const val KEY_LINHA_ATUAL = "linha_atual"
+              private const val KEY_TARIFA_INTEIRA = "tarifa_inteira"
+              private const val KEY_TARIFA_MEIA = "tarifa_meia"
+
+              fun inicializarSeNecessario(context: Context) {
+                  val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                  if (prefs.getBoolean(KEY_INICIALIZADO, false)) return
+
+                  prefs.edit()
+                      .putBoolean(KEY_INICIALIZADO, true)
+                      .putString(KEY_EMPRESA_NOME, "Viação Avalorie Transportes")
+                      .putString(KEY_GARAGEM_NOME, "Garagem Matriz - Duque de Caxias")
+                      .putFloat(KEY_SALDO, 250000.0f)
+                      .putString(KEY_LINHA_ATUAL, "415T - Bairro x Centro")
+                      .putFloat(KEY_TARIFA_INTEIRA, 5.00f)
+                      .putFloat(KEY_TARIFA_MEIA, 2.50f)
+                      .apply()
+
+                  val frotaInicial = listOf(
+                      OnibusFrota("BUS-001", "Marcopolo Torino 2014 (Seminovo)", "Urbano Convencional", 42, 88, 90, 65000.0)
+                  )
+                  salvarFrota(context, frotaInicial)
+                  prefs.edit().putString(KEY_ONIBUS_ATIVO, "BUS-001").apply()
+
+                  val linhasIniciais = listOf(
+                      LicencaLinha("LIN-01", "415T - Bairro x Centro", "Urbano Local", 5.00, "Média", 0.0, true),
+                      LicencaLinha("LIN-02", "102C - Terminal x Shopping", "Corredor Urbano", 5.50, "Alta", 25000.0, false),
+                      LicencaLinha("LIN-03", "560I - Intermunicipal Expresso", "Metropolitano", 7.80, "Alta", 55000.0, false),
+                      LicencaLinha("LIN-04", "700R - Serra & Turismo", "Rodoviário Curto", 12.00, "Especial", 95000.0, false),
+                      LicencaLinha("LIN-05", "901E - BRT Troncal Articulado", "Via Expressa", 6.20, "Muito Alta", 130000.0, false)
+                  )
+                  salvarLinhas(context, linhasIniciais)
+                  registrarExtrato(context, "Capital inicial de fundação da empresa", 250000.0, "ENTRADA")
+              }
+
+              fun getNomeEmpresa(context: Context): String {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_EMPRESA_NOME, "Viação Avalorie Transportes") ?: "Viação Avalorie"
+              }
+
+              fun getGaragemEmpresa(context: Context): String {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_GARAGEM_NOME, "Garagem Matriz") ?: "Garagem Matriz"
+              }
+
+              fun salvarDadosEmpresa(context: Context, nome: String, garagem: String) {
+                  inicializarSeNecessario(context)
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_EMPRESA_NOME, nome.ifBlank { "Viação Avalorie Transportes" })
+                      .putString(KEY_GARAGEM_NOME, garagem.ifBlank { "Garagem Matriz" })
+                      .apply()
+              }
+
+              fun getSaldo(context: Context): Double {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getFloat(KEY_SALDO, 250000.0f).toDouble()
+              }
+
+              fun alterarSaldo(context: Context, delta: Double, descricao: String) {
+                  inicializarSeNecessario(context)
+                  val atual = getSaldo(context)
+                  val novo = atual + delta
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putFloat(KEY_SALDO, novo.toFloat())
+                      .apply()
+                  val tipo = if (delta >= 0) "ENTRADA" else "SAIDA"
+                  registrarExtrato(context, descricao, delta, tipo)
+              }
+
+              fun salvarViagem(
+                  context: Context,
+                  linha: String,
+                  sentido: String,
+                  inteiras: Int,
+                  meias: Int,
+                  passes: Int,
+                  total: Double,
+                  statusFiscal: String,
+                  motorista: String = "Você (Proprietário)"
+              ) {
+                  inicializarSeNecessario(context)
+                  val lista = listarViagens(context).toMutableList()
+                  val onibusAtivo = getOnibusAtivo(context)
+                  val nomeOnibus = onibusAtivo?.modelo ?: "Frota Própria"
+
+                  val fiscais = listarEquipe(context).filter { it.cargo == "FISCAL" }
+                  val fiscalFinal = if (fiscais.isNotEmpty() && !statusFiscal.contains("Conferido por")) {
+                      "$statusFiscal | Fiscal: ${fiscais.random().nome}"
+                  } else {
+                      statusFiscal
+                  }
+
+                  val nova = ViagemRegistro(
+                      id = System.currentTimeMillis(),
+                      dataHora = dataAtual(),
+                      linha = linha.ifBlank { getLinhaAtual(context) },
+                      sentido = sentido,
+                      inteiras = inteiras,
+                      meias = meias,
+                      passes = passes,
+                      totalArrecadado = total,
+                      statusFiscal = fiscalFinal,
+                      motorista = motorista,
+                      onibus = nomeOnibus
+                  )
+                  lista.add(0, nova)
+                  persistirViagens(context, lista)
+
+                  if (total > 0.0) {
+                      alterarSaldo(context, total, "Receita Viagem (${nova.linha} - ${nova.sentido}) [${nova.motorista}]")
+                  }
+                  if (onibusAtivo != null && motorista.contains("Você")) {
+                      aplicarDesgasteOnibus(context, onibusAtivo.id, 2, 6)
+                  }
+              }
+
+              fun listarViagens(context: Context): List<ViagemRegistro> {
+                  inicializarSeNecessario(context)
+                  val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_VIAGENS, "[]") ?: "[]"
+                  val arr = JSONArray(raw)
+                  val out = mutableListOf<ViagemRegistro>()
+                  for (i in 0 until arr.length()) {
+                      val o = arr.getJSONObject(i)
+                      out.add(
+                          ViagemRegistro(
+                              id = o.optLong("id"),
+                              dataHora = o.optString("dataHora"),
+                              linha = o.optString("linha"),
+                              sentido = o.optString("sentido"),
+                              inteiras = o.optInt("inteiras"),
+                              meias = o.optInt("meias"),
+                              passes = o.optInt("passes"),
+                              totalArrecadado = o.optDouble("totalArrecadado"),
+                              statusFiscal = o.optString("statusFiscal"),
+                              motorista = o.optString("motorista", "Você (Proprietário)"),
+                              onibus = o.optString("onibus", "Frota Própria")
+                          )
+                      )
+                  }
+                  return out
+              }
+
+              private fun persistirViagens(context: Context, lista: List<ViagemRegistro>) {
+                  val arr = JSONArray()
+                  for (v in lista) {
+                      val o = JSONObject()
+                      o.put("id", v.id)
+                      o.put("dataHora", v.dataHora)
+                      o.put("linha", v.linha)
+                      o.put("sentido", v.sentido)
+                      o.put("inteiras", v.inteiras)
+                      o.put("meias", v.meias)
+                      o.put("passes", v.passes)
+                      o.put("totalArrecadado", v.totalArrecadado)
+                      o.put("statusFiscal", v.statusFiscal)
+                      o.put("motorista", v.motorista)
+                      o.put("onibus", v.onibus)
+                      arr.put(o)
+                  }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_VIAGENS, arr.toString())
+                      .apply()
+              }
+
+              fun getTotalArrecadadoGeral(context: Context): Double = listarViagens(context).sumOf { it.totalArrecadado }
+              fun getTotalPassageirosGeral(context: Context): Int = listarViagens(context).sumOf { it.inteiras + it.meias + it.passes }
+
+              fun limparHistorico(context: Context) {
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_VIAGENS, "[]")
+                      .apply()
+              }
+
+              fun salvarConfigTarifa(context: Context, linha: String, inteira: Double, meia: Double) {
+                  inicializarSeNecessario(context)
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_LINHA_ATUAL, linha)
+                      .putFloat(KEY_TARIFA_INTEIRA, inteira.toFloat())
+                      .putFloat(KEY_TARIFA_MEIA, meia.toFloat())
+                      .apply()
+              }
+
+              fun getLinhaAtual(context: Context): String {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_LINHA_ATUAL, "415T - Bairro x Centro") ?: "415T - Bairro x Centro"
+              }
+
+              fun getTarifaInteira(context: Context): Double {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getFloat(KEY_TARIFA_INTEIRA, 5.00f).toDouble()
+              }
+
+              fun getTarifaMeia(context: Context): Double {
+                  inicializarSeNecessario(context)
+                  return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getFloat(KEY_TARIFA_MEIA, 2.50f).toDouble()
+              }
+
+              fun listarFrota(context: Context): List<OnibusFrota> {
+                  inicializarSeNecessario(context)
+                  val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_FROTA, "[]") ?: "[]"
+                  val arr = JSONArray(raw)
+                  val out = mutableListOf<OnibusFrota>()
+                  for (i in 0 until arr.length()) {
+                      val o = arr.getJSONObject(i)
+                      out.add(
+                          OnibusFrota(
+                              id = o.optString("id"),
+                              modelo = o.optString("modelo"),
+                              categoria = o.optString("categoria"),
+                              capacidade = o.optInt("capacidade"),
+                              estado = o.optInt("estado"),
+                              combustivel = o.optInt("combustivel"),
+                              valorCompra = o.optDouble("valorCompra")
+                          )
+                      )
+                  }
+                  return out
+              }
+
+              fun salvarFrota(context: Context, lista: List<OnibusFrota>) {
+                  val arr = JSONArray()
+                  for (b in lista) {
+                      val o = JSONObject()
+                      o.put("id", b.id)
+                      o.put("modelo", b.modelo)
+                      o.put("categoria", b.categoria)
+                      o.put("capacidade", b.capacidade)
+                      o.put("estado", b.estado)
+                      o.put("combustivel", b.combustivel)
+                      o.put("valorCompra", b.valorCompra)
+                      arr.put(o)
+                  }
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_FROTA, arr.toString())
+                      .apply()
+              }
+
+              fun comprarOnibus(context: Context, modelo: String, categoria: String, capacidade: Int, preco: Double): Boolean {
+                  if (getSaldo(context) < preco) return false
+                  val frota = listarFrota(context).toMutableList()
+                  val novoId = "BUS-${String.format(Locale.US, "%03d", frota.size + 1)}"
+                  frota.add(OnibusFrota(novoId, modelo, categoria, capacidade, 100, 100, preco))
+                  salvarFrota(context, frota)
+                  alterarSaldo(context, -preco, "Compra de veículo: $modelo ($novoId)")
+                  return true
+              }
+
+              fun abastecerOnibus(context: Context, busId: String, custo: Double = 350.0): Boolean {
+                  if (getSaldo(context) < custo) return false
+                  val frota = listarFrota(context).toMutableList()
+                  val bus = frota.find { it.id == busId } ?: return false
+                  bus.combustivel = 100
+                  salvarFrota(context, frota)
+                  alterarSaldo(context, -custo, "Abastecimento Diesel: ${bus.modelo} (${bus.id})")
+                  return true
+              }
+
+              fun manterOnibus(context: Context, busId: String, custo: Double = 1200.0): Boolean {
+                  if (getSaldo(context) < custo) return false
+                  val frota = listarFrota(context).toMutableList()
+                  val bus = frota.find { it.id == busId } ?: return false
+                  bus.estado = 100
+                  salvarFrota(context, frota)
+                  alterarSaldo(context, -custo, "Manutenção Preventiva: ${bus.modelo} (${bus.id})")
+                  return true
+              }
+
+              fun aplicarDesgasteOnibus(context: Context, busId: String, desgasteEstado: Int, gastoCombustivel: Int) {
+                  val frota = listarFrota(context).toMutableList()
+                  val bus = frota.find { it.id == busId } ?: return
+                  bus.estado = (bus.estado - desgasteEstado).coerceAtLeast(10)
+                  bus.combustivel = (bus.combustivel - gastoCombustivel).coerceAtLeast(5)
+                  salvarFrota(context, frota)
+              }
+
+              fun setOnibusAtivo(context: Context, busId: String) {
+                  context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                      .putString(KEY_ONIBUS_ATIVO, busId)
+                      .apply()
+              }
+
+              fun getOnibusAtivo(context: Context): OnibusFrota? {
+                  val id = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      .getString(KEY_ONIBUS_ATIVO, null)
+                  val frota = listarFrota(context)
+                  return frota.find { it.id == id } ?: frota.firstOrNull()
+              }
+
+              fun listarLinhas(context: Context): List<LicencaLinha> {
+       
